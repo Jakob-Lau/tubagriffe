@@ -7,7 +7,7 @@ Lern-App für die Griffe der Es-Tuba. Aufbau, Start und Einbindung stehen in `RE
 - Es-Tuba mit 3 Ventilen, Bassschlüssel in C (klingend). Deutsche Notennamen: H und B.
 - Zielgruppe ist ein kompletter Anfänger. Geübt wird vor allem am iPad, auch an PC und iPhone.
 - Stücke immer im Original-Notenbild mit Rhythmus zeigen, nie als herausgeschriebene Notenköpfe. `drawn()` ist nur der Notbehelf für Stücke ohne Bild (MusicXML).
-- Die Ventile spiegeln den Tastenzustand: unten, solange Finger oder Taste gehalten wird. Kein Umschalten per Tippen. Geprüft wird mit „Prüfen“, Leertaste oder Enter.
+- Die Ventile spiegeln den Tastenzustand: unten, solange Finger oder Taste gehalten wird. Kein Umschalten per Tippen. Geprüft wird mit „Prüfen“, Leertaste oder Enter. Am Handy zusätzlich von selbst, wenn der Griff 0,8 s ruhig liegt, weil eine Hand nicht für Ventile und „Prüfen“ reicht (Kästchen „Beim Halten von selbst prüfen“, an iPad und PC aus).
 - Stimmton a¹ = 442 Hz, gleichstufig.
 - Fortschritt zwischen Geräten abgleichen ist erlaubt, aber nicht nötig.
 - Die App wird hier gepflegt. Die NixOS-Konfiguration des Servers bindet sie nur als Flake-Input ein.

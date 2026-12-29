@@ -34,6 +34,8 @@ input{width:22px;height:22px;accent-color:var(--btn)}
 .v[aria-pressed=true] span{transform:translateY(34%);background:var(--good);color:#fff;border-color:#0b3768;box-shadow:0 2px 0 #0b3768}
 @media(prefers-reduced-motion:reduce){.v span{transition:none}}
 #go{display:block;width:min(100%,420px);margin:auto;min-height:58px;font-size:20px;font-weight:700;background:var(--btn);color:var(--btnink)}
+#go.w{background:linear-gradient(var(--good),var(--good)) no-repeat 0/0 100% var(--btn);animation:w .8s linear}@keyframes w{to{background-size:100% 100%}}
+#holdl{justify-content:center;margin:4px 0}
 #hint{text-align:center;font-size:14px;margin:10px auto 0;max-width:34em}
 .v,#go{touch-action:none!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #prog{margin:18px 0 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -59,7 +61,7 @@ input{width:22px;height:22px;accent-color:var(--btn)}
 /* Kleine Handys: „Prüfen“ muss ohne Scrollen sichtbar sein */
 @media(max-width:600px) and (max-height:700px){h1{display:none}header{padding-top:6px}.opts,#play .opts{margin:4px 0}#msg{font-size:16px}#card{padding-bottom:4px}#staff svg{height:112px}#valves{margin:8px 0}.v{height:88px}}
 @media(orientation:landscape) and (max-height:500px){h1{display:none}header{padding-top:6px}.opts,#play .opts{margin:6px 0}
-#v-ueben{display:grid;grid-template-columns:1.2fr 1fr;column-gap:16px;align-items:start}#lopts,#tools,#hint,#foot{grid-column:1/-1}#lopts{grid-row:1}#tools{grid-row:4}#hint{grid-row:5}#foot{grid-row:6}
+#v-ueben{display:grid;grid-template-columns:1.2fr 1fr;column-gap:16px;align-items:start}#lopts,#tools,#hint,#holdl,#foot{grid-column:1/-1}#lopts{grid-row:1}#tools{grid-row:4}#hint{grid-row:5}#holdl{grid-row:6}#foot{grid-row:7}
 #card{grid-column:1;grid-row:2/4;padding:4px 10px}#valves{grid-column:2;grid-row:2;gap:10px;margin:0 0 14px}#go{grid-column:2;grid-row:3;min-height:50px}
 #msg{font-size:16px}#staff svg{height:112px}.v{width:clamp(64px,11vw,100px);height:104px}}
 [hidden]{display:none!important}
@@ -82,7 +84,8 @@ input{width:22px;height:22px;accent-color:var(--btn)}
 <div id="tools" hidden></div>
 <div id="valves"></div>
 <button id="go">Prüfen</button>
-<p id="hint">Ventile gedrückt halten und dabei auf „Prüfen“ tippen. Am PC: Tasten 1, 2, 3 halten und Leertaste drücken.</p>
+<p id="hint"></p>
+<div class="opts" id="holdl"><label><input type="checkbox" id="hold">Beim Halten von selbst prüfen</label></div>
 <div id="foot"><div id="prog"></div><p id="sum"></p><p id="state"></p></div>
 </main>
 <main id="v-tabelle" hidden><p>Es-Tuba mit 3 Ventilen, Bassschlüssel in C. Schwarz heißt gedrückt. Tippe auf einen Ton, um ihn zu hören. Im Deutschen heißt der Ton unter dem C „H“, einen Halbton tiefer liegt das „B“.</p><div id="grid"></div></main>
@@ -148,7 +151,7 @@ function play(n){if(!S.snd)return;try{
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1)}catch(e){}}
 
 // Abfrage
-let P=null,pend=false,cur=null,mode='ask',down=new Set(),count=0,due={},auto=0,autoAt=0;
+let P=null,pend=false,cur=null,mode='ask',down=new Set(),count=0,due={},auto=0,autoAt=0,holdT=0,armed=false;
 const pool=()=>LEVELS.slice(0,S.level+1).flatMap(l=>l[1]);
 const box=n=>S.items[n.id]?S.items[n.id].b:-1;
 function pick(){
@@ -161,12 +164,13 @@ function pick(){
 function valves(){document.querySelectorAll('.v').forEach(b=>b.setAttribute('aria-pressed',down.has(b.dataset.v)));
   if(P)$('go').textContent=pend?'Nochmal von vorn':'Prüfen';
   else if(mode!='done')$('go').textContent='Prüfen'}
-function next(){clearTimeout(auto);cur=pick();count++;delete due[cur.id];
+function next(){clearTimeout(auto);clearTimeout(holdT);armed=false;$('go').classList.remove('w');cur=pick();count++;delete due[cur.id];
   mode=box(cur)<0?'new':'ask';$('staff').innerHTML=staff(cur);
   $('msg').className='';
   $('msg').innerHTML=mode=='new'?`Neuer Ton: <b>${cur.name}</b> (${cur.full})<br>${dots(grip(cur))} Greife: ${say(grip(cur))}`:`Welcher Griff?${S.names?` <b>${cur.name}</b> (${cur.full})`:''}`;
   valves();progress()}
 function check(){
+  clearTimeout(holdT);armed=false;$('go').classList.remove('w');
   if(P)return pcheck();
   if(Date.now()-autoAt<600)return; // galt noch dem „Weiter“, das gerade von selbst kam
   if(mode=='done')return next();
@@ -181,7 +185,12 @@ function check(){
   $('go').textContent='Weiter';play(cur);progress();if(ok)auto=setTimeout(()=>{autoAt=Date.now();next()},1500)}
 // Ventile zeigen den echten Zustand: gedrückt, solange Finger oder Taste unten ist
 const held=new Map();
-function hold(src,v){v?held.set(src,v):held.delete(src);down=new Set(held.values());valves()}
+// Am Handy reicht eine Hand nicht für Ventile und „Prüfen“: dort wird geprüft, wenn der Griff kurz ruhig liegt.
+// Nach jeder Prüfung muss erst wieder ein Ventil neu gedrückt werden, sonst zählte derselbe Griff für die nächste Note.
+function hold(src,v){v?held.set(src,v):held.delete(src);down=new Set(held.values());valves();
+  if(v)armed=true;clearTimeout(holdT);$('go').classList.remove('w');
+  if(S.hold&&armed&&down.size&&(P?!pend:mode!='done')){void $('go').offsetWidth;$('go').classList.add('w');holdT=setTimeout(check,800)}}
+function hint(){$('hold').checked=S.hold;$('hint').textContent=S.hold?'Griff kurz ruhig halten, dann wird von selbst geprüft. Bei Tönen ohne Ventil auf „Prüfen“ tippen.':'Ventile gedrückt halten und dabei auf „Prüfen“ tippen. Am PC: Tasten 1, 2, 3 halten und Leertaste drücken.'}
 function letgo(){held.clear();hold('')}
 function progress(){const p=pool(),s=p.filter(n=>box(n)>=3).length;
   $('prog').innerHTML=p.map(n=>`<span class="${box(n)>=3?'s':''}">${n.name}</span>`).join('');
@@ -205,6 +214,8 @@ $('level').innerHTML=LEVELS.map(([t,n],i)=>`<option value="${i}">Lektion ${i+1}:
 $('level').value=S.level;$('names').checked=S.names;$('snd').checked=S.snd;
 $('level').onchange=e=>{S.level=+e.target.value;local();e.target.blur();next()};
 $('names').onchange=e=>{S.names=e.target.checked;local();if(mode=='ask')$('msg').innerHTML='Welcher Griff?'+(S.names?` <b>${cur.name}</b> (${cur.full})`:'')};
+S.hold??=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;hint();
+$('hold').onchange=e=>{S.hold=e.target.checked;local();hint()};
 $('snd').onchange=e=>{S.snd=e.target.checked;local()};
 $('grid').innerHTML=TABLE.map((n,i)=>`<button data-i="${i}">${staff(n)}<b>${n.name}${ALT[n.name]?" / "+ALT[n.name]:""}</b>${dots(grip(n))}</button>`).join('');
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b){const s=S.snd;S.snd=true;play(TABLE[b.dataset.i]);S.snd=s}};

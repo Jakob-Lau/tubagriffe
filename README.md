@@ -6,7 +6,7 @@ Web-App zum Lernen der Griffe für die Es-Tuba mit 3 Ventilen, notiert im Basssc
 - **Stücke:** Noten als PDF, Foto oder MusicXML hochladen und im Original-Notenbild Note für Note durchgehen.
 - **Grifftabelle:** alle Töne vom Kontra-A bis zum es¹, gestimmt auf a¹ = 442 Hz.
 
-Ventile hält man gedrückt: am Tablet mit den Fingern, am PC mit den Tasten 1, 2 und 3. Geprüft wird mit „Prüfen“ oder der Leertaste.
+Ventile hält man gedrückt: am Tablet mit den Fingern, am PC mit den Tasten 1, 2 und 3. Geprüft wird mit „Prüfen“ oder der Leertaste, am Handy auch von selbst, wenn man den Griff kurz ruhig hält.
 
 ## Aufbau
 
