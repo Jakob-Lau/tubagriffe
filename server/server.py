@@ -60,10 +60,15 @@ def takte_from_xml(xml, page=0):
     return out
 
 
+def read(d):
+    with save_lock:  # Windows ersetzt keine Datei, die gerade gelesen wird
+        return json.loads((d / "stueck.json").read_text(encoding="utf-8"))
+
+
 def write(d, info):
     with save_lock:
         tmp = d / "stueck.tmp"
-        tmp.write_text(json.dumps(info, ensure_ascii=False))
+        tmp.write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
         tmp.replace(d / "stueck.json")
 
 
@@ -136,7 +141,7 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/stuecke":
             out = []
             for f in sorted(DATA.glob("*/stueck.json"), key=lambda f: f.stat().st_mtime, reverse=True):
-                i = json.loads(f.read_text())
+                i = read(f.parent)
                 out.append({k: i.get(k) for k in ("id", "titel", "status")})
             return self.reply(200, out)
         d, m = self.piece(r"/(\d+)\.jpg")
@@ -144,7 +149,7 @@ class H(BaseHTTPRequestHandler):
             return self.reply(200, (d / f"{m[2]}.jpg").read_bytes(), "image/jpeg")
         d, _ = self.piece()
         if d:
-            return self.reply(200, (d / "stueck.json").read_bytes())
+            return self.reply(200, read(d))
         self.reply(404, {})
 
     def do_POST(self):
@@ -169,7 +174,7 @@ class H(BaseHTTPRequestHandler):
             return self.reply(404, {})
         try:
             new = json.loads(b)
-            info = json.loads((d / "stueck.json").read_text())
+            info = read(d)
             assert info["status"] == "fertig" and isinstance(new["takte"], list)
             info.update(takte=new["takte"], tief=bool(new.get("tief")))
         except (ValueError, KeyError, TypeError, AssertionError):
@@ -191,7 +196,7 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     DATA.mkdir(parents=True, exist_ok=True)
     for f in DATA.glob("*/stueck.json"):  # nach einem Neustart unterbrochene Erkennung wiederholen
-        i = json.loads(f.read_text())
+        i = read(f.parent)
         if i["status"] not in ("fertig", "fehler"):
             threading.Thread(target=work, args=(f.parent, i), daemon=True).start()
     ThreadingHTTPServer((HOST, PORT), H).serve_forever()
