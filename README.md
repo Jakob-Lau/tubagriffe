@@ -36,6 +36,10 @@ Die Stücke liegen in `/var/lib/tubagriffe`.
 
 Neue Version übernehmen: `nix flake update tubagriffe`, danach neu bauen.
 
+## GitHub Pages
+
+<https://jakob-lau.github.io/tubagriffe/> zeigt Üben und Grifftabelle, ohne Stücke. Der Fortschritt bleibt im jeweiligen Browser. `.github/workflows/pages.yml` veröffentlicht den Ordner `web/` bei jeder Änderung auf `main`.
+
 ## Entwickeln
 
 ```bash

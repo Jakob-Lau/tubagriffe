@@ -20,6 +20,7 @@ Lern-App für die Griffe der Es-Tuba. Aufbau, Start und Einbindung stehen in `RE
   - `held` und `down` halten den Zustand der Ventile. „Prüfen“ reagiert auf `pointerdown`, weil iOS keinen Klick auslöst, während andere Finger liegen.
   - Fortschritt liegt in `localStorage` unter `tuba-griffe-v1`, Schlüssel sind Noten-Ids wie `Eb2`. Beides beibehalten, sonst geht der Lernstand verloren.
   - Dieselbe Datei läuft auch als Claude-Artifact. Dort gibt es `window.claude`: Stücke und Fortschritt kommen dann aus dessen Datenbank, Hochladen ist aus. Auf dem Server läuft alles über `/api`.
+  - Dieselbe Datei liegt auch auf GitHub Pages (`.github/workflows/pages.yml`, nur `web/`). Ohne `/api` und ohne `window.claude` ist der Reiter „Stücke“ ausgeblendet. Alles in `web/` ist damit öffentlich.
 - `server/server.py`: `GET/POST /api/stuecke`, `GET/PUT/DELETE /api/stuecke/<id>`, `GET /api/stuecke/<id>/<seite>.jpg`. Ein Stück ist ein Ordner mit `original`, `<seite>.jpg` und `stueck.json`.
 - Ein Takt ist `{p: Seite, r: Notenzeile, n: Noten, f: 1 wenn zu prüfen}`, eine Note `{s, a, o, t: Bindebogen-Ende, x, y}`. `x` und `y` sind Bildpunkte im Seitenbild und stammen aus den `imgpos`-Kommentaren von homr.
 - homr liest „Takt wiederholen“ als einzelnen, zu langen Wert. `takte_from_xml` ersetzt ihn durch den vorigen Takt und markiert ihn. Manchmal fehlt so ein Takt ganz.

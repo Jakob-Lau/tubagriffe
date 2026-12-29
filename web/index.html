@@ -286,6 +286,8 @@ function route(){const was=$('v-stuecke').hidden;show();if(was&&!$('v-stuecke').
 for(const t of['ueben','stuecke','tabelle'])$('tab-'+t).onclick=()=>{if(location.hash=='#'+t){if(P)close()}else location.hash=t};
 (async()=>{try{if(!window.claude){await api('');srv=true}}catch(e){}
   if(!srv)try{D=await window.claude?.use('db')||null}catch(e){}
+  // Ohne Server und ohne Claude (GitHub Pages) gibt es keine Stücke
+  if(!srv&&!window.claude){$('tab-stuecke').hidden=true;if(location.hash=='#stuecke')location.hash='ueben'}
   $('up').hidden=!srv;$('noserver').hidden=srv;if(!$('v-stuecke').hidden&&!P)list()})();
 addEventListener('hashchange',route);route();next();
 }
