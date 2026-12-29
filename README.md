@@ -14,6 +14,7 @@ Ventile hält man gedrückt: am Tablet mit den Fingern, am PC mit den Tasten 1, 
 | Pfad | Inhalt |
 | --- | --- |
 | `web/index.html` | die ganze Oberfläche, ohne Build-Schritt |
+| `web/apple-touch-icon.png` | Symbol für den Home-Bildschirm; das Symbol für den Browser-Tab steht als SVG in `index.html` |
 | `server/server.py` | Webserver, Ablage der Stücke, Aufruf der Notenerkennung |
 | `nix/homr.nix` | Paket der Notenerkennung [homr](https://github.com/liebharc/homr) samt Modellen |
 | `nix/package.nix` | Paket der App, führt beim Bauen die Tests aus |

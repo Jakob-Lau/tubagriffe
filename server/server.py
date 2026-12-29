@@ -138,6 +138,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             return self.reply(200, (WEB / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/apple-touch-icon.png":
+            return self.reply(200, (WEB / "apple-touch-icon.png").read_bytes(), "image/png")
         if self.path == "/api/stuecke":
             out = []
             for f in sorted(DATA.glob("*/stueck.json"), key=lambda f: f.stat().st_mtime, reverse=True):

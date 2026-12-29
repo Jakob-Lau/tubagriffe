@@ -33,6 +33,7 @@ class Test(unittest.TestCase):
             return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r).read()
 
         self.assertIn(b"<title>Tubagriffe", call("/"))
+        self.assertTrue(call("/apple-touch-icon.png").startswith(b"\x89PNG"))
         i = json.loads(call("/api/stuecke", XML, **{"X-Titel": "St%C3%BCck"}))["id"]
         for _ in range(50):
             p = json.loads(call(f"/api/stuecke/{i}"))
