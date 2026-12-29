@@ -56,6 +56,12 @@ input{width:22px;height:22px;accent-color:var(--btn)}
 .dots i{width:26px;height:26px;border-radius:50%;border:2px solid #22180a;font:500 14px/22px Rubik,sans-serif;text-align:center;color:#22180a}
 .dots .on{background:#22180a;color:#fffdf7}
 @media(max-width:600px){h1{font-size:20px}nav button{padding:0 10px;font-size:15px}.opts{gap:2px 14px;margin:8px 0}select{flex-basis:100%}.opts label{font-size:15px;gap:6px}#card{padding:4px 10px 10px}#msg{font-size:17px}#staff svg{height:clamp(120px,24vh,220px)}#valves{margin:12px 0}.v{height:clamp(92px,16vh,130px)}#go{min-height:50px}#play:not(:has(#edit:checked)) #flags{display:none}}
+/* Kleine Handys: „Prüfen“ muss ohne Scrollen sichtbar sein */
+@media(max-width:600px) and (max-height:700px){h1{display:none}header{padding-top:6px}.opts,#play .opts{margin:4px 0}#msg{font-size:16px}#card{padding-bottom:4px}#staff svg{height:112px}#valves{margin:8px 0}.v{height:88px}}
+@media(orientation:landscape) and (max-height:500px){h1{display:none}header{padding-top:6px}.opts,#play .opts{margin:6px 0}
+#v-ueben{display:grid;grid-template-columns:1.2fr 1fr;column-gap:16px;align-items:start}#lopts,#tools,#hint,#foot{grid-column:1/-1}#lopts{grid-row:1}#tools{grid-row:4}#hint{grid-row:5}#foot{grid-row:6}
+#card{grid-column:1;grid-row:2/4;padding:4px 10px}#valves{grid-column:2;grid-row:2;gap:10px;margin:0 0 14px}#go{grid-column:2;grid-row:3;min-height:50px}
+#msg{font-size:16px}#staff svg{height:112px}.v{width:clamp(64px,11vw,100px);height:104px}}
 [hidden]{display:none!important}
 </style></head><body>
 <header><h1>Tubagriffe üben</h1><nav><button id="tab-ueben">Üben</button><button id="tab-stuecke">Stücke</button><button id="tab-tabelle">Grifftabelle</button></nav></header>
@@ -128,8 +134,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Ton
 let ac;
+function wake(){if(!S.snd)return;try{
+  if(navigator.audioSession)navigator.audioSession.type='playback'; // iPhone: auch bei Stummschaltung hörbar
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume().catch(()=>{})}catch(e){}}
+// Am Touchscreen gibt der Browser den Ton erst beim Loslassen frei, „Prüfen“ reagiert aber schon beim Aufsetzen
+for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,wake,true);
 function play(n){if(!S.snd)return;try{
-  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  wake();
   const t=ac.currentTime+.02,o=ac.createOscillator(),g=ac.createGain();
   o.setPeriodicWave(ac.createPeriodicWave(new Float32Array(9),new Float32Array([0,1,.8,.6,.4,.25,.15,.08,.04])));
   o.frequency.value=442*2**((n.midi-69)/12);
@@ -137,7 +148,7 @@ function play(n){if(!S.snd)return;try{
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1)}catch(e){}}
 
 // Abfrage
-let P=null,pend=false,cur=null,mode='ask',down=new Set(),count=0,due={},auto=0;
+let P=null,pend=false,cur=null,mode='ask',down=new Set(),count=0,due={},auto=0,autoAt=0;
 const pool=()=>LEVELS.slice(0,S.level+1).flatMap(l=>l[1]);
 const box=n=>S.items[n.id]?S.items[n.id].b:-1;
 function pick(){
@@ -157,6 +168,7 @@ function next(){clearTimeout(auto);cur=pick();count++;delete due[cur.id];
   valves();progress()}
 function check(){
   if(P)return pcheck();
+  if(Date.now()-autoAt<600)return; // galt noch dem „Weiter“, das gerade von selbst kam
   if(mode=='done')return next();
   const f=[...down].sort().join(''),g=grip(cur),ok=f==g,m=$('msg');
   if(!ok&&f=='3'&&g=='12'){m.className='';m.textContent='Ventil 3 allein geht als Hilfsgriff. Üblich ist ein anderer Griff, versuch es noch einmal.';return}
@@ -166,7 +178,7 @@ function check(){
   S.items[cur.id]={b,t:Date.now()};touch();
   mode='done';m.className=ok?'good':'bad';
   m.innerHTML=ok?`<b>Richtig!</b> ${cur.name} (${cur.full}): ${say(g)}`:`<b>Leider falsch.</b> ${cur.name} (${cur.full})<br>${dots(g)} Richtig: ${say(g)}`;
-  $('go').textContent='Weiter';play(cur);progress();if(ok)auto=setTimeout(next,1500)}
+  $('go').textContent='Weiter';play(cur);progress();if(ok)auto=setTimeout(()=>{autoAt=Date.now();next()},1500)}
 // Ventile zeigen den echten Zustand: gedrückt, solange Finger oder Taste unten ist
 const held=new Map();
 function hold(src,v){v?held.set(src,v):held.delete(src);down=new Set(held.values());valves()}
@@ -214,7 +226,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 async function open(id){try{const d=srv?await api('/'+id):(await D.doc('stuecke/'+id).get()).data();
     const o=typeof d.takte=='string'?JSON.parse(d.takte):JSON.parse(JSON.stringify(d.takte));P={id,titel:d.titel,seiten:d.seiten||0,tief:!!d.tief,takte:o}}
   catch(e){$('lmsg').textContent='Das Stück konnte nicht geöffnet werden.';return}
-  img={};win=null;$('ptitle').textContent=P.titel;$('low').checked=P.tief;$('edit').checked=false;$('bar').max=P.takte.length;clearTimeout(auto);clearTimeout(poll);start(0);show()}
+  img={};win=null;$('ptitle').textContent=P.titel;$('low').checked=P.tief;$('edit').checked=false;$('bar').max=P.takte.length;clearTimeout(auto);clearTimeout(poll);start(0);show();if(innerHeight<500)$('card').scrollIntoView()}
 function close(){P=null;clearTimeout(saveT);show();list();next()}
 function store(){const q=P;clearTimeout(saveT);saveT=setTimeout(async()=>{try{
     srv?await api('/'+q.id,{method:'PUT',body:JSON.stringify({takte:q.takte,tief:q.tief})}):await D.doc('stuecke/'+q.id).update({takte:JSON.stringify(q.takte),tief:q.tief});$('state').textContent='Änderungen gespeichert.'}
@@ -241,7 +253,7 @@ function view(){const t=P.takte[pos[0]],e=at();if(!P.seiten||!t)return drawn(t);
   if(!rows[t.r])return drawn(t);const y=med(rows[t.r]),ys=Object.values(rows).map(med).sort((a,b)=>a-b),gap=ys.length>1?med(ys.slice(1).map((v,i)=>v-ys[i])):im.naturalHeight/8;
   let x=e?.x;const known=x!=null;if(!known){const q=P.takte.slice(0,pos[0]).reverse().find(q=>q.r==t.r&&q.n.some(n=>n.x!=null));x=q?Math.max(...q.n.map(n=>n.x||0))+gap*.6:gap}
   let c=$('staff').querySelector('canvas');if(!c){c=el('canvas',{});c.setAttribute('role','img');c.setAttribute('aria-label','Ausschnitt aus deinen Noten');$('staff').replaceChildren(c)}
-  const full=$('full').checked,W=$('staff').clientWidth||600,iw=im.naturalWidth,ih=im.naturalHeight,h=full?ih:gap*1.3,w=full?iw:Math.min(iw,h*(W<500?2.6:4.4)),k=devicePixelRatio||1;
+  const full=$('full').checked,W=$('staff').clientWidth||600,iw=im.naturalWidth,ih=im.naturalHeight,h=full?ih:gap*1.3,w=full?iw:Math.min(iw,h*(W<500?innerHeight<700?3.2:2.6:4.4)),k=devicePixelRatio||1;
   c.width=W*k;c.height=W*h/w*k;
   // Der Ausschnitt bleibt stehen, bis die Note an den Rand kommt: so liest es sich wie vom Blatt
   if(full)win={x:0,y:0};else{const key=t.p+'/'+t.r+'/'+W;if(!win||win.key!=key||x<win.x+w*.06||x>win.x+w*.9)win={key,x:Math.max(0,Math.min(iw-w,x-w*(x<w*.6?1:.14)))};win.y=y-h/2}
