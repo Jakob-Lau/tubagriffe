@@ -18,6 +18,7 @@ Lern-App für die Griffe der Es-Tuba. Aufbau, Start und Einbindung stehen in `RE
 - `web/index.html` ist die ganze Oberfläche, reines JavaScript ohne Build.
   - `FING` enthält die Griffe chromatisch ab A1 (MIDI 33) bis Es4 (MIDI 63). Sie entsprechen den Trompetengriffen, 21 Halbtöne tiefer. Außerhalb des Bereichs überspringt der Übemodus die Note.
   - `held` und `down` halten den Zustand der Ventile. „Prüfen“ reagiert auf `pointerdown`, weil iOS keinen Klick auslöst, während andere Finger liegen.
+  - Tonleitern und Dreiklänge: `leiter()` erzeugt aus `KINDS` und `KEYS` zwei Takte (auf, ab). Sie laufen als `P` mit `skala:1` durch dieselbe Abfrage wie Stücke und werden mit `drawn()` gezeichnet, zählen aber nicht zum Lernstand der Lektionen.
   - Fortschritt liegt in `localStorage` unter `tuba-griffe-v1`, Schlüssel sind Noten-Ids wie `Eb2`. Beides beibehalten, sonst geht der Lernstand verloren.
   - Dieselbe Datei läuft auch als Claude-Artifact. Dort gibt es `window.claude`: Stücke und Fortschritt kommen dann aus dessen Datenbank, Hochladen ist aus. Auf dem Server läuft alles über `/api`.
   - Dieselbe Datei liegt auch auf GitHub Pages (`.github/workflows/pages.yml`, nur `web/`). Ohne `/api` und ohne `window.claude` ist der Reiter „Stücke“ ausgeblendet. Alles in `web/` ist damit öffentlich.
@@ -29,11 +30,11 @@ Lern-App für die Griffe der Es-Tuba. Aufbau, Start und Einbindung stehen in `RE
 ## Testen
 
 - `python3 tests/test_server.py` (braucht kein homr) oder `nix flake check`.
-- Für die Oberfläche gibt es keine automatischen Tests. Nach Änderungen im Browser prüfen: Übekarte, Stück mit Bild, Griffe mit mehreren gehaltenen Ventilen, 375 px Breite.
+- Für die Oberfläche gibt es keine automatischen Tests. Nach Änderungen im Browser prüfen: Übekarte, Tonleiter, Stück mit Bild, Griffe mit mehreren gehaltenen Ventilen, 375 px Breite.
 
 ## Stand (29.12.2026)
 
-Fertig: Lektionen, Grifftabelle, Stücke mit Auswertung und Korrektur, Notenerkennung, NixOS-Modul.
+Fertig: Lektionen, Tonleitern und Dreiklänge, Grifftabelle, Stücke mit Auswertung und Korrektur, Notenerkennung, NixOS-Modul.
 Getestet: Paket gebaut, Erkennung an einer abfotografierten Seite mit 216 Noten (alle Tonhöhen richtig).
 
 Offen:

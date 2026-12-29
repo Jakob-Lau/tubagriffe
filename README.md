@@ -3,6 +3,7 @@
 Web-App zum Lernen der Griffe für die Es-Tuba mit 3 Ventilen, notiert im Bassschlüssel in C.
 
 - **Üben:** Vokabeltrainer in Lektionen. Falsche Töne kommen öfter dran.
+- **Tonleitern:** Tonleitern und Dreiklänge in allen Dur- und Molltonarten, eine Oktave auf- und abwärts.
 - **Stücke:** Noten als PDF, Foto oder MusicXML hochladen und im Original-Notenbild Note für Note durchgehen.
 - **Grifftabelle:** alle Töne vom Kontra-A bis zum es¹, gestimmt auf a¹ = 442 Hz.
 
@@ -38,7 +39,7 @@ Neue Version übernehmen: `nix flake update tubagriffe`, danach neu bauen.
 
 ## GitHub Pages
 
-<https://jakob-lau.github.io/tubagriffe/> zeigt Üben und Grifftabelle, ohne Stücke. Der Fortschritt bleibt im jeweiligen Browser. `.github/workflows/pages.yml` veröffentlicht den Ordner `web/` bei jeder Änderung auf `main`.
+<https://jakob-lau.github.io/tubagriffe/> zeigt Üben, Tonleitern und Grifftabelle, ohne Stücke. Der Fortschritt bleibt im jeweiligen Browser. `.github/workflows/pages.yml` veröffentlicht den Ordner `web/` bei jeder Änderung auf `main`.
 
 ## Entwickeln
 

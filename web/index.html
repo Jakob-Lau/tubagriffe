@@ -25,6 +25,7 @@ select{background:var(--soft);padding:0 12px;font-size:16px;max-width:100%;flex:
 input{width:22px;height:22px;accent-color:var(--btn)}
 #card{background:var(--card);color:var(--note);border-radius:20px;padding:10px 16px 16px;text-align:center}
 #staff svg{width:min(100%,460px);height:clamp(170px,31vh,300px);display:block;margin:auto}
+#staff svg.w{width:100%}
 #msg{min-height:3.2em;margin:0 auto;font-size:19px;max-width:32em}
 #msg b{font-weight:700}.good{color:var(--good)}.bad{color:var(--bad)}
 #valves{display:flex;justify-content:center;gap:clamp(14px,5vw,44px);margin:20px 0 16px;user-select:none;-webkit-user-select:none}
@@ -58,6 +59,7 @@ input{width:22px;height:22px;accent-color:var(--btn)}
 .dots i{width:26px;height:26px;border-radius:50%;border:2px solid #22180a;font:500 14px/22px Rubik,sans-serif;text-align:center;color:#22180a}
 .dots .on{background:#22180a;color:#fffdf7}
 @media(max-width:600px){h1{font-size:20px}nav button{padding:0 10px;font-size:15px}.opts{gap:2px 14px;margin:8px 0}select{flex-basis:100%}.opts label{font-size:15px;gap:6px}#card{padding:4px 10px 10px}#msg{font-size:17px}#staff svg{height:clamp(120px,24vh,220px)}#valves{margin:12px 0}.v{height:clamp(92px,16vh,130px)}#go{min-height:50px}#play:not(:has(#edit:checked)) #flags{display:none}}
+#kind{flex:1 1 200px}#key{flex:1 1 110px}@media(max-width:600px){#kind{flex:1 1 50%}#key{flex:1 1 30%}}@media(max-width:400px){nav{gap:2px}nav button{padding:0 7px}}
 /* Kleine Handys: „Prüfen“ muss ohne Scrollen sichtbar sein */
 @media(max-width:600px) and (max-height:700px){h1{display:none}header{padding-top:6px}.opts,#play .opts{margin:4px 0}#msg{font-size:16px}#card{padding-bottom:4px}#staff svg{height:112px}#valves{margin:8px 0}.v{height:88px}}
 @media(orientation:landscape) and (max-height:500px){h1{display:none}header{padding-top:6px}.opts,#play .opts{margin:6px 0}
@@ -66,7 +68,7 @@ input{width:22px;height:22px;accent-color:var(--btn)}
 #msg{font-size:16px}#staff svg{height:112px}.v{width:clamp(64px,11vw,100px);height:104px}}
 [hidden]{display:none!important}
 </style></head><body>
-<header><h1>Tubagriffe üben</h1><nav><button id="tab-ueben">Üben</button><button id="tab-stuecke">Stücke</button><button id="tab-tabelle">Grifftabelle</button></nav></header>
+<header><h1>Tubagriffe üben</h1><nav><button id="tab-ueben">Üben</button><button id="tab-tonleitern">Tonleitern</button><button id="tab-stuecke">Stücke</button><button id="tab-tabelle">Grifftabelle</button></nav></header>
 <main id="v-stuecke" hidden>
 <div id="list"><h2>Deine Stücke</h2>
 <div id="up" hidden><label class="btn" for="file">Noten hochladen</label><input type="file" id="file" accept=".pdf,.xml,.musicxml,image/jpeg,image/png" hidden><p>PDF, Foto oder MusicXML. Die Erkennung dauert je nach Server eine halbe bis mehrere Minuten pro Seite.</p></div>
@@ -78,7 +80,7 @@ input{width:22px;height:22px;accent-color:var(--btn)}
 <div id="flags"></div></div>
 </main>
 <main id="v-ueben">
-<div class="opts" id="lopts"><select id="level" aria-label="Lektion"></select>
+<div class="opts" id="lopts"><select id="level" aria-label="Lektion"></select><select id="kind" aria-label="Übung"></select><select id="key" aria-label="Tonart"></select>
 <label><input type="checkbox" id="names">Notennamen zeigen</label><label><input type="checkbox" id="snd">Ton abspielen</label></div>
 <div id="card"><div id="staff"></div><div id="msg" aria-live="polite"></div></div>
 <div id="tools" hidden></div>
@@ -95,12 +97,27 @@ const G={"clef": "M10.1 -10.5C3.1 -10.5 0 -5.4 0 -1.6C0 1.6 1.7 4.4 4.9 4.4C7.4 
 const $=i=>document.getElementById(i);
 // Griffe klingend ab A1 (MIDI 33), chromatisch bis Es4 (MIDI 63)
 const FING=['123','13','23','12','1','2','','123','13','23','12','1','2','','23','12','1','2','','12','1','2','','1','2','','23','12','1','2',''];
-const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11},DE={C:'C',D:'D',E:'E',F:'F',G:'G',A:'A',B:'H',Cb:'Ces',Db:'Des',Eb:'Es',Gb:'Ges',Ab:'As',Bb:'B','C#':'Cis','F#':'Fis','G#':'Gis'};
+const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11},DE={C:'C',D:'D',E:'E',F:'F',G:'G',A:'A',B:'H',Cb:'Ces',Db:'Des',Eb:'Es',Gb:'Ges',Ab:'As',Bb:'B',Fb:'Fes','C#':'Cis','D#':'Dis','E#':'Eis','F#':'Fis','G#':'Gis','A#':'Ais','B#':'His'};
 const note=id=>{const L=id[0],acc=id.slice(1,-1),o=+id.slice(-1),n=DE[L+acc];
   return{id,acc,step:'CDEFGAB'.indexOf(L)+7*o,midi:12*(o+1)+PC[L]+(acc=='#'?1:acc=='b'?-1:0),name:n,full:o==1?'Kontra-'+n:o==2?'großes '+n:o==3?'kleines '+n.toLowerCase():'eingestrichenes '+n.toLowerCase()}};
 const grip=n=>FING[n.midi-33];
 const LEVELS=[['Die ersten fünf Töne','Eb2 F2 G2 Ab2 Bb2'],['Es-Dur-Tonleiter','C3 D3 Eb3'],['Tiefe Töne','D2 C2 Bb1'],['Töne dazwischen','A2 E2 Gb2 B2 Db3'],['Hohe Töne','F3 G3 Ab3 Bb3'],['Alle übrigen Töne','A1 B1 Db2 E3 Gb3 A3'],['Schreibweise mit Kreuz','F#2 G#2 C#3 F#3 C#2']].map(([t,s])=>[t,s.split(' ').map(note)]);
 const TABLE='A1 Bb1 B1 C2 Db2 D2 Eb2 E2 F2 Gb2 G2 Ab2 A2 Bb2 B2 C3 Db3 D3 Eb3 E3 F3 Gb3 G3 Ab3 A3 Bb3 B3 C4 Db4 D4 Eb4'.split(' ').map(note);
+// Tonleitern und Dreiklänge: Halbtonschritte vom Grundton, st = Tonleiterstufen (sie bestimmen die Schreibweise)
+const LEITER=[0,1,2,3,4,5,6,7],KLANG=[0,2,4,7];
+const KINDS=[
+  {t:'Dur-Tonleiter',st:LEITER,up:[0,2,4,5,7,9,11,12]},
+  {t:'Dur-Dreiklang',st:KLANG,up:[0,4,7,12]},
+  {t:'Moll-Tonleiter, natürlich',moll:1,st:LEITER,up:[0,2,3,5,7,8,10,12]},
+  {t:'Moll-Tonleiter, harmonisch',moll:1,st:LEITER,up:[0,2,3,5,7,8,11,12]},
+  {t:'Moll-Tonleiter, melodisch',moll:1,st:LEITER,up:[0,2,3,5,7,9,11,12],ab:[0,2,3,5,7,8,10,12]},
+  {t:'Moll-Dreiklang',moll:1,st:KLANG,up:[0,3,7,12]}];
+// Grundtöne von einfach nach schwer, für Moll eigene Schreibweise, damit keine Doppelvorzeichen nötig sind
+const KEYS={dur:'Eb2 Bb1 F2 Ab2 C2 Db2 G2 D2 Gb2 A2 E2 B1'.split(' '),moll:'C2 G2 F2 Bb1 D2 Eb2 A2 E2 Ab2 B1 F#2 C#2'.split(' ')};
+const keyName=(id,moll)=>{const n=note(id).name;return moll?n.toLowerCase()+'-Moll':n+'-Dur'};
+function leiter(kind,id){const k=KINDS[kind],g=note(id);
+  const ton=(h,i)=>{const st=g.step+k.st[i],s='CDEFGAB'[st%7],o=Math.floor(st/7);return{s,a:g.midi+h-(12*(o+1)+PC[s]),o}};
+  return[k.up.map(ton),(k.ab||k.up).map(ton).slice(0,-1).reverse()].map(n=>({p:0,r:0,n}))}
 const ALT={Des:'Cis',Es:'Dis',Ges:'Fis',As:'Gis',B:'Ais'};
 const dots=f=>'<span class="dots">'+[1,2,3].map(i=>`<i class="${f.includes(i)?'on':''}">${i}</i>`).join('')+'</span>';
 const say=f=>f?(f.length>1?'Ventile ':'Ventil ')+[...f].join(' + '):'kein Ventil';
@@ -151,7 +168,7 @@ function play(n){if(!S.snd)return;try{
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1)}catch(e){}}
 
 // Abfrage
-let P=null,pend=false,cur=null,mode='ask',down=new Set(),count=0,due={},auto=0,autoAt=0,holdT=0,armed=false;
+let P=null,pend=false,cur=null,mode='ask',down=new Set(),count=0,due={},auto=0,autoAt=0,holdT=0;
 const pool=()=>LEVELS.slice(0,S.level+1).flatMap(l=>l[1]);
 const box=n=>S.items[n.id]?S.items[n.id].b:-1;
 function pick(){
@@ -164,13 +181,13 @@ function pick(){
 function valves(){document.querySelectorAll('.v').forEach(b=>b.setAttribute('aria-pressed',down.has(b.dataset.v)));
   if(P)$('go').textContent=pend?'Nochmal von vorn':'Prüfen';
   else if(mode!='done')$('go').textContent='Prüfen'}
-function next(){clearTimeout(auto);clearTimeout(holdT);armed=false;$('go').classList.remove('w');cur=pick();count++;delete due[cur.id];
+function next(){clearTimeout(auto);clearTimeout(holdT);$('go').classList.remove('w');cur=pick();count++;delete due[cur.id];
   mode=box(cur)<0?'new':'ask';$('staff').innerHTML=staff(cur);
   $('msg').className='';
   $('msg').innerHTML=mode=='new'?`Neuer Ton: <b>${cur.name}</b> (${cur.full})<br>${dots(grip(cur))} Greife: ${say(grip(cur))}`:`Welcher Griff?${S.names?` <b>${cur.name}</b> (${cur.full})`:''}`;
   valves();progress()}
 function check(){
-  clearTimeout(holdT);armed=false;$('go').classList.remove('w');
+  clearTimeout(holdT);$('go').classList.remove('w');
   if(P)return pcheck();
   if(Date.now()-autoAt<600)return; // galt noch dem „Weiter“, das gerade von selbst kam
   if(mode=='done')return next();
@@ -186,10 +203,10 @@ function check(){
 // Ventile zeigen den echten Zustand: gedrückt, solange Finger oder Taste unten ist
 const held=new Map();
 // Am Handy reicht eine Hand nicht für Ventile und „Prüfen“: dort wird geprüft, wenn der Griff kurz ruhig liegt.
-// Nach jeder Prüfung muss erst wieder ein Ventil neu gedrückt werden, sonst zählte derselbe Griff für die nächste Note.
+// Die Zeit startet nur, wenn sich der Griff ändert, sonst zählte derselbe Griff gleich für die nächste Note.
 function hold(src,v){v?held.set(src,v):held.delete(src);down=new Set(held.values());valves();
-  if(v)armed=true;clearTimeout(holdT);$('go').classList.remove('w');
-  if(S.hold&&armed&&down.size&&(P?!pend:mode!='done')){void $('go').offsetWidth;$('go').classList.add('w');holdT=setTimeout(check,800)}}
+  clearTimeout(holdT);$('go').classList.remove('w');
+  if(S.hold&&down.size&&(P?!pend:mode!='done')){void $('go').offsetWidth;$('go').classList.add('w');holdT=setTimeout(check,800)}}
 function hint(){$('hold').checked=S.hold;$('hint').textContent=S.hold?'Griff kurz ruhig halten, dann wird von selbst geprüft. Bei Tönen ohne Ventil auf „Prüfen“ tippen.':'Ventile gedrückt halten und dabei auf „Prüfen“ tippen. Am PC: Tasten 1, 2, 3 halten und Leertaste drücken.'}
 function letgo(){held.clear();hold('')}
 function progress(){const p=pool(),s=p.filter(n=>box(n)>=3).length;
@@ -213,7 +230,7 @@ addEventListener('keydown',e=>{if($('v-ueben').hidden||e.ctrlKey||e.altKey||e.me
 $('level').innerHTML=LEVELS.map(([t,n],i)=>`<option value="${i}">Lektion ${i+1}: ${t}</option>`).join('');
 $('level').value=S.level;$('names').checked=S.names;$('snd').checked=S.snd;
 $('level').onchange=e=>{S.level=+e.target.value;local();e.target.blur();next()};
-$('names').onchange=e=>{S.names=e.target.checked;local();if(mode=='ask')$('msg').innerHTML='Welcher Griff?'+(S.names?` <b>${cur.name}</b> (${cur.full})`:'')};
+$('names').onchange=e=>{S.names=e.target.checked;local();if(P){if(!pend)pshow()}else if(mode=='ask')$('msg').innerHTML='Welcher Griff?'+(S.names?` <b>${cur.name}</b> (${cur.full})`:'')};
 S.hold??=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;hint();
 $('hold').onchange=e=>{S.hold=e.target.checked;local();hint()};
 $('snd').onchange=e=>{S.snd=e.target.checked;local()};
@@ -249,8 +266,10 @@ function step(d){let[m,i]=pos;for(;;){i+=d;
     while(m>=0&&m<P.takte.length&&(i<0||i>=P.takte[m].n.length)){if($('edit').checked&&!P.takte[m+d]?.n.length&&P.takte[m+d]){pos=[m+d,0];return true}m+=d;i=d>0?0:(P.takte[m]?.n.length||0)-1}
     if(m<0||m>=P.takte.length)return false;if(plays(P.takte[m].n[i])){pos=[m,i];return true}}}
 function start(m){pend=false;hit=seen=0;miss={};tried=false;pos=[m,0];if(!plays(at())&&!($('edit').checked&&P.takte[m]))step(1);pshow()}
+const where=()=>{const[m,i]=pos,n=P.takte[m].n.length;
+  return P.skala?`${m?'Abwärts':'Aufwärts'}, Ton ${i+1} von ${n}${S.names?`: <b>${asNote(at()).name}</b> (${asNote(at()).full})`:''}`:`Takt ${m+1}${at()?`, Note ${i+1} von ${n}`:''}`};
 function pshow(html,cls){const e=at();$('bar').value=pos[0]+1;pend=false;
-  $('msg').className=cls||'';$('msg').innerHTML=html||(e?'Welcher Griff?':'Dieser Takt ist leer.')+`<br>Takt ${pos[0]+1}${e?`, Note ${pos[1]+1} von ${P.takte[pos[0]].n.length}`:''}${$('edit').checked&&e?`: <b>${asNote(e).name}</b> (${asNote(e).full})`:''}`;
+  $('msg').className=cls||'';$('msg').innerHTML=html||(e?'Welcher Griff?':'Dieser Takt ist leer.')+`<br>${where()}${$('edit').checked&&e?`: <b>${asNote(e).name}</b> (${asNote(e).full})`:''}`;
   $('prog').replaceChildren();$('sum').textContent=seen?`${hit} von ${seen} Noten beim ersten Versuch richtig.`:'';
   const f=P.takte.map((t,i)=>t.f?i:-1).filter(i=>i>=0);
   $('flags').replaceChildren(...(f.length?['Bitte mit den Noten vergleichen:',...f.map(i=>{const b=el('button',{},'Takt '+(i+1));b.onclick=()=>{$('edit').checked=true;start(i)};return b})]:[]));
@@ -276,14 +295,14 @@ function drawn(t){const n=t?t.n:[],w=Math.max(200,70+n.length*42),y=s=>100-(s-18
     for(let s=16;s>=q.step;s-=2)l+=`<path d="M${x-7} ${y(s)}h31"/>`;for(let s=28;s<=q.step;s+=2)l+=`<path d="M${x-7} ${y(s)}h31"/>`;
     if(on)h=`<rect x="${x-19}" y="38" width="42" height="104" rx="8" fill="#ffd257"/>`;
     l+=`<g fill="#22180a" stroke="none">${q.acc?`<path transform="translate(${x-14} ${y(q.step)})" d="${q.acc=='b'?G.flat:G.sharp}"/>`:''}<path transform="translate(${x} ${y(q.step)})" d="${G.whole}"/></g>`});
-  $('staff').innerHTML=`<svg viewBox="0 36 ${w} 108" role="img" aria-label="Aktueller Takt">${h}<g stroke="#22180a" stroke-width="1.3">${l}</g><path fill="#22180a" transform="translate(16 ${y(24)})" d="${G.clef}"/></svg>`}
+  $('staff').innerHTML=`<svg class="w" viewBox="0 36 ${w} 108" role="img" aria-label="${P.skala?P.titel:'Aktueller Takt'}">${h}<g stroke="#22180a" stroke-width="1.3">${l}</g><path fill="#22180a" transform="translate(16 ${y(24)})" d="${G.clef}"/></svg>`}
 function pcheck(){if(pend)return start(0);const e=at();if(!e)return;const n=asNote(e),g=grip(n),f=[...down].sort().join('');
   if(g==null){step(1)?pshow(`${n.full} liegt außerhalb der Grifftabelle und wurde übersprungen.`):finish();return}
   if(f!=g){if(f=='3'&&g=='12'){$('msg').className='';$('msg').textContent='Ventil 3 allein geht als Hilfsgriff. Üblich ist ein anderer Griff, versuch es noch einmal.';return}
     if(!tried){tried=true;const m=miss[n.full]=miss[n.full]||{n,c:0};m.c++}
     $('msg').className='bad';$('msg').innerHTML=`<b>Leider falsch.</b> ${n.name} (${n.full})<br>${dots(g)} Greife: ${say(g)}`;return}
   seen++;if(!tried)hit++;tried=false;play(n);
-  if(step(1))pshow(`<b>Richtig!</b> ${n.name}: ${say(g)}<br><span style="color:var(--note)">Takt ${pos[0]+1}, Note ${pos[1]+1} von ${P.takte[pos[0]].n.length}</span>`,'good');else finish()}
+  if(step(1))pshow(`<b>Richtig!</b> ${n.name}: ${say(g)}<br><span style="color:var(--note)">${where()}</span>`,'good');else finish()}
 function finish(){pend=true;const w=Object.values(miss).sort((a,b)=>b.c-a.c).slice(0,5);
   $('msg').className='';$('msg').innerHTML=`<b>Geschafft!</b> ${hit} von ${seen} Noten beim ersten Versuch richtig (${seen?Math.round(hit/seen*100):0} %).${w.length?'<br>Diese Griffe solltest du noch üben:':''}`;
   $('sum').textContent='';$('prog').innerHTML=w.map(({n,c})=>`<span>${n.name} (${n.full}) ${dots(grip(n))} ${c}× falsch</span>`).join('');valves()}
@@ -299,19 +318,29 @@ $('back').onclick=close;$('bar').onchange=e=>{const m=Math.min(P.takte.length,Ma
 $('full').checked=!!S.full;$('full').onchange=e=>{S.full=e.target.checked;win=null;local();if(!pend)view()};
 $('low').onchange=e=>{P.tief=e.target.checked;store();pshow()};$('edit').onchange=()=>{if(!plays(at()))step(1);pshow()};
 addEventListener('resize',()=>{if(P&&!pend)view()});
-function show(){const h=location.hash.slice(1),v=['stuecke','tabelle'].includes(h)?h:'ueben',st=v=='stuecke';
-  if(P&&!st){P=null;next()}
+// Tonleitern laufen wie ein Stück ohne Bild: ein Takt aufwärts, ein Takt abwärts
+function skala(){clearTimeout(auto);clearTimeout(holdT);const k=KINDS[S.kind],ids=KEYS[k.moll?'moll':'dur'];
+  if(!ids.includes(S.key))S.key=ids.find(i=>note(i).midi==note(S.key).midi)||ids[0];
+  $('kind').value=S.kind;$('key').innerHTML=ids.map(i=>`<option value="${i}">${keyName(i,k.moll)}</option>`).join('');$('key').value=S.key;
+  $('edit').checked=false;P={skala:1,titel:keyName(S.key,k.moll)+', '+k.t,seiten:0,tief:false,takte:leiter(S.kind,S.key)};start(0)}
+if(!KINDS[S.kind])S.kind=0;if(!Object.values(KEYS).flat().includes(S.key))S.key='Eb2';
+$('kind').innerHTML=KINDS.map((k,i)=>`<option value="${i}">${k.t}</option>`).join('');
+for(const i of['kind','key'])$(i).onchange=e=>{S[i]=i=='kind'?+e.target.value:e.target.value;local();e.target.blur();skala()};
+const TABS=['ueben','tonleitern','stuecke','tabelle'];
+function show(){const h=location.hash.slice(1),v=TABS.includes(h)?h:'ueben',st=v=='stuecke',sk=v=='tonleitern';
+  if(P&&!(P.skala?sk:st)){P=null;next()}
+  if(sk&&!P)skala();
   $('v-tabelle').hidden=v!='tabelle';$('v-stuecke').hidden=!st;$('v-ueben').hidden=!(v=='ueben'||P);
-  $('list').hidden=!!P;$('play').hidden=!P;$('lopts').hidden=!!P;if(!P)$('tools').hidden=true;
-  for(const t of['ueben','stuecke','tabelle'])$('tab-'+t).setAttribute('aria-pressed',t==v);
+  $('list').hidden=!!P;$('play').hidden=!P;$('lopts').hidden=!!P&&!sk;$('level').hidden=sk;$('kind').hidden=$('key').hidden=!sk;if(!P)$('tools').hidden=true;
+  for(const t of TABS)$('tab-'+t).setAttribute('aria-pressed',t==v);
   if(v!='ueben')clearTimeout(auto);if(!st)clearTimeout(poll)}
 function route(){const was=$('v-stuecke').hidden;show();if(was&&!$('v-stuecke').hidden&&!P)list();if(!P&&mode=='done'&&!$('v-ueben').hidden)next()}
-for(const t of['ueben','stuecke','tabelle'])$('tab-'+t).onclick=()=>{if(location.hash=='#'+t){if(P)close()}else location.hash=t};
+for(const t of TABS)$('tab-'+t).onclick=()=>{if(location.hash=='#'+t){if(P&&!P.skala)close()}else location.hash=t};
 (async()=>{try{if(!window.claude){await api('');srv=true}}catch(e){}
   if(!srv)try{D=await window.claude?.use('db')||null}catch(e){}
   // Ohne Server und ohne Claude (GitHub Pages) gibt es keine Stücke
   if(!srv&&!window.claude){$('tab-stuecke').hidden=true;if(location.hash=='#stuecke')location.hash='ueben'}
   $('up').hidden=!srv;$('noserver').hidden=srv;if(!$('v-stuecke').hidden&&!P)list()})();
-addEventListener('hashchange',route);route();next();
+addEventListener('hashchange',route);route();if(!P)next();
 }
 </script></body></html>
